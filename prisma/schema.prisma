@@ -1,0 +1,241 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Stock master data
+model Stock {
+  id              String   @id @default(uuid())
+  symbol          String   @unique
+  name            String
+  sector          String?
+  industry        String?
+  marketCap       Float?
+  isin            String?  @unique
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  priceData       PriceData[]
+  fundamentalData FundamentalData[]
+  technicalIndicators TechnicalIndicator[]
+  watchlistItems  WatchlistItem[]
+  alerts          Alert[]
+  shareholding    ShareholdingPattern[]
+
+  @@index([symbol])
+  @@index([sector])
+}
+
+// OHLCV Price Data
+model PriceData {
+  id        String   @id @default(uuid())
+  stockId   String
+  stock     Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  
+  timestamp DateTime
+  timeframe String   // '1min', '5min', '15min', '1hour', '1day'
+  open      Float
+  high      Float
+  low       Float
+  close     Float
+  volume    BigInt
+  
+  createdAt DateTime @default(now())
+
+  @@unique([stockId, timestamp, timeframe])
+  @@index([stockId, timeframe, timestamp])
+  @@index([timestamp])
+}
+
+// Fundamental Data
+model FundamentalData {
+  id              String   @id @default(uuid())
+  stockId         String
+  stock           Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  
+  // Valuation Ratios
+  peRatio         Float?
+  pbRatio         Float?
+  dividendYield   Float?
+  marketCap       Float?
+  enterpriseValue Float?
+  
+  // Profitability
+  roe             Float?   // Return on Equity
+  roa             Float?   // Return on Assets
+  netProfitMargin Float?
+  operatingMargin Float?
+  
+  // Financial Health
+  debtToEquity    Float?
+  currentRatio    Float?
+  quickRatio      Float?
+  
+  // Growth Metrics
+  revenueGrowthQoQ Float?
+  revenueGrowthYoY Float?
+  earningsGrowthQoQ Float?
+  earningsGrowthYoY Float?
+  
+  // Per Share Data
+  eps             Float?   // Earnings Per Share
+  bookValue       Float?
+  
+  // Quarterly/Annual Data
+  revenue         Float?
+  netProfit       Float?
+  operatingProfit Float?
+  
+  quarter         String?  // 'Q1-2024'
+  fiscalYear      Int?
+  
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+
+  @@unique([stockId, quarter, fiscalYear])
+  @@index([stockId])
+}
+
+// Shareholding Pattern
+model ShareholdingPattern {
+  id              String   @id @default(uuid())
+  stockId         String
+  stock           Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  
+  promoterHolding Float    // Percentage
+  fiiHolding      Float    // Foreign Institutional Investors
+  diiHolding      Float    // Domestic Institutional Investors
+  publicHolding   Float
+  
+  quarter         String   // 'Q1-2024'
+  year            Int
+  
+  createdAt       DateTime @default(now())
+
+  @@unique([stockId, quarter, year])
+  @@index([stockId])
+}
+
+// Technical Indicators (Cached)
+model TechnicalIndicator {
+  id        String   @id @default(uuid())
+  stockId   String
+  stock     Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  
+  timeframe String   // '1day', '1hour', '15min'
+  timestamp DateTime
+  
+  // Momentum Indicators
+  rsi       Float?
+  macd      Float?
+  macdSignal Float?
+  macdHist  Float?
+  stochastic Float?
+  roc       Float?   // Rate of Change
+  
+  // Trend Indicators
+  sma20     Float?
+  sma50     Float?
+  sma200    Float?
+  ema20     Float?
+  ema50     Float?
+  vwap      Float?
+  
+  // Volatility Indicators
+  bollingerUpper Float?
+  bollingerMiddle Float?
+  bollingerLower Float?
+  atr       Float?   // Average True Range
+  
+  // Volume Indicators
+  volumeMA  Float?
+  obv       Float?   // On-Balance Volume
+  cmf       Float?   // Chaikin Money Flow
+  
+  createdAt DateTime @default(now())
+
+  @@unique([stockId, timeframe, timestamp])
+  @@index([stockId, timeframe])
+}
+
+// Watchlist
+model Watchlist {
+  id        String   @id @default(uuid())
+  name      String   @default("My Watchlist")
+  isDefault Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items     WatchlistItem[]
+}
+
+model WatchlistItem {
+  id          String    @id @default(uuid())
+  watchlistId String
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  stockId     String
+  stock       Stock     @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  addedAt     DateTime  @default(now())
+
+  @@unique([watchlistId, stockId])
+  @@index([watchlistId])
+}
+
+// Alerts
+model Alert {
+  id          String   @id @default(uuid())
+  stockId     String
+  stock       Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  
+  type        String   // 'PRICE', 'TECHNICAL', 'FUNDAMENTAL', 'MARKET'
+  condition   String   // JSON string with condition details
+  
+  // Price Alert Fields
+  targetPrice Float?
+  priceDirection String? // 'ABOVE', 'BELOW'
+  
+  // Technical Alert Fields
+  indicator   String?  // 'RSI', 'MACD', 'SMA', etc.
+  threshold   Float?
+  
+  // Alert Settings
+  isActive    Boolean  @default(true)
+  cooldownMinutes Int  @default(60)
+  lastTriggered DateTime?
+  
+  // Notification Preferences
+  notifyEmail Boolean  @default(true)
+  notifyInApp Boolean  @default(true)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  history     AlertHistory[]
+
+  @@index([stockId])
+  @@index([isActive])
+}
+
+// Alert History
+model AlertHistory {
+  id          String   @id @default(uuid())
+  alertId     String
+  alert       Alert    @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  
+  triggeredAt DateTime @default(now())
+  price       Float?
+  message     String
+  delivered   Boolean  @default(false)
+
+  @@index([alertId])
+  @@index([triggeredAt])
+}
