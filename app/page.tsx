@@ -1,250 +1,253 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { TrendingUp, TrendingDown, Activity, BarChart3, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import Link from 'next/link';
 
-interface InitStatus {
+interface MarketStats {
   stockCount: number;
   sectorCount: number;
   hasPriceData: boolean;
   isInitialized: boolean;
 }
 
-export default function Home() {
-  const [status, setStatus] = useState<InitStatus | null>(null);
+export default function DashboardPage() {
+  const [stats, setStats] = useState<MarketStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [initializing, setInitializing] = useState(false);
 
   useEffect(() => {
-    checkStatus();
+    fetchStats();
   }, []);
 
-  const checkStatus = async () => {
+  const fetchStats = async () => {
     try {
       const response = await fetch('/api/admin/init-db');
       const data = await response.json();
 
       if (data.success) {
-        setStatus(data.data);
+        setStats(data.data);
       }
     } catch (error) {
-      console.error('Error checking status:', error);
+      console.error('Error fetching stats:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const initializeDatabase = async (mode: 'quick' | 'stocks-only') => {
-    setInitializing(true);
-
-    try {
-      const response = await fetch(`/api/admin/init-db?mode=${mode}`, {
-        method: 'POST',
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        alert('Database initialized successfully!');
-        checkStatus();
-      } else {
-        alert('Initialization failed: ' + data.error);
-      }
-    } catch (error) {
-      console.error('Error initializing database:', error);
-      alert('Initialization failed. Check console for details.');
-    } finally {
-      setInitializing(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
-      <div className="max-w-7xl mx-auto p-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-5xl font-bold mb-3 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            Indian Stock Market Analysis
-          </h1>
-          <p className="text-xl text-gray-600 dark:text-gray-400">
-            Comprehensive analysis platform for NSE/BSE stocks
-          </p>
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
+          Dashboard
+        </h1>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+          Welcome back! Here's your market overview
+        </p>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Total Stocks */}
+        <div className="bg-white dark:bg-slate-900 overflow-hidden shadow-lg rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="p-5">
+            <div className="flex items-center">
+              <div className="flex-shrink-0">
+                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                  <BarChart3 className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                </div>
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-slate-500 dark:text-slate-400 truncate">
+                    Total Stocks
+                  </dt>
+                  <dd className="flex items-baseline">
+                    <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+                      {loading ? '...' : stats?.stockCount || 0}
+                    </div>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Status Card */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8 mb-6">
-          <h2 className="text-2xl font-semibold mb-6 flex items-center gap-2">
-            <span className="text-3xl">📊</span>
-            Database Status
-          </h2>
-
-          {loading ? (
-            <div className="flex items-center gap-3 text-gray-600 dark:text-gray-400">
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
-              Checking status...
-            </div>
-          ) : status ? (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-                  <div className="text-sm text-blue-600 dark:text-blue-400 font-medium mb-1">
-                    Stocks
-                  </div>
-                  <div className="text-3xl font-bold text-blue-700 dark:text-blue-300">
-                    {status.stockCount.toLocaleString()}
-                  </div>
+        {/* Sectors */}
+        <div className="bg-white dark:bg-slate-900 overflow-hidden shadow-lg rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="p-5">
+            <div className="flex items-center">
+              <div className="flex-shrink-0">
+                <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
+                  <Activity className="h-6 w-6 text-purple-600 dark:text-purple-400" />
                 </div>
-
-                <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-4">
-                  <div className="text-sm text-purple-600 dark:text-purple-400 font-medium mb-1">
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-slate-500 dark:text-slate-400 truncate">
                     Sectors
-                  </div>
-                  <div className="text-3xl font-bold text-purple-700 dark:text-purple-300">
-                    {status.sectorCount}
-                  </div>
-                </div>
-
-                <div className={`${status.hasPriceData
-                    ? 'bg-green-50 dark:bg-green-900/20'
-                    : 'bg-orange-50 dark:bg-orange-900/20'
-                  } rounded-lg p-4`}>
-                  <div className={`text-sm font-medium mb-1 ${status.hasPriceData
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-orange-600 dark:text-orange-400'
-                    }`}>
-                    Historical Data
-                  </div>
-                  <div className={`text-3xl font-bold ${status.hasPriceData
-                      ? 'text-green-700 dark:text-green-300'
-                      : 'text-orange-700 dark:text-orange-300'
-                    }`}>
-                    {status.hasPriceData ? '✓' : '✗'}
-                  </div>
-                </div>
+                  </dt>
+                  <dd className="flex items-baseline">
+                    <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+                      {loading ? '...' : stats?.sectorCount || 0}
+                    </div>
+                  </dd>
+                </dl>
               </div>
-
-              <div className={`mt-6 p-4 rounded-lg ${status.isInitialized
-                  ? 'bg-green-100 dark:bg-green-900/30 border border-green-300 dark:border-green-700'
-                  : 'bg-yellow-100 dark:bg-yellow-900/30 border border-yellow-300 dark:border-yellow-700'
-                }`}>
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">
-                    {status.isInitialized ? '✅' : '⚠️'}
-                  </span>
-                  <span className={`font-semibold ${status.isInitialized
-                      ? 'text-green-800 dark:text-green-200'
-                      : 'text-yellow-800 dark:text-yellow-200'
-                    }`}>
-                    {status.isInitialized
-                      ? 'Database is initialized and ready!'
-                      : 'Database needs initialization'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="text-red-600 dark:text-red-400">
-              Failed to load status
-            </div>
-          )}
-        </div>
-
-        {/* Initialization Actions */}
-        {!loading && status && !status.isInitialized && (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8 mb-6">
-            <h2 className="text-2xl font-semibold mb-4">Initialize Database</h2>
-            <p className="text-gray-600 dark:text-gray-400 mb-6">
-              Choose an initialization mode to populate the database with stock data.
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <button
-                onClick={() => initializeDatabase('quick')}
-                disabled={initializing}
-                className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-4 px-6 rounded-lg transition-colors"
-              >
-                {initializing ? 'Initializing...' : 'Quick Init (10 stocks)'}
-              </button>
-
-              <button
-                onClick={() => initializeDatabase('stocks-only')}
-                disabled={initializing}
-                className="bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white font-semibold py-4 px-6 rounded-lg transition-colors"
-              >
-                {initializing ? 'Initializing...' : 'Sync All Stocks Only'}
-              </button>
-            </div>
-
-            <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-              <p className="text-sm text-blue-800 dark:text-blue-200">
-                <strong>Note:</strong> For full initialization with all ~2000 stocks and 2 years of historical data,
-                use the command line: <code className="bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded">npm run init-db:full</code>
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Features Overview */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8">
-          <h2 className="text-2xl font-semibold mb-6">Platform Features</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-              <div className="text-3xl mb-2">📈</div>
-              <h3 className="font-semibold mb-2">Technical Analysis</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                15+ indicators, multi-timeframe charts, momentum scanner
-              </p>
-            </div>
-
-            <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-              <div className="text-3xl mb-2">💼</div>
-              <h3 className="font-semibold mb-2">Fundamental Analysis</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Financial ratios, health scoring, peer comparison
-              </p>
-            </div>
-
-            <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-              <div className="text-3xl mb-2">🔔</div>
-              <h3 className="font-semibold mb-2">Real-Time Alerts</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Price alerts, technical signals, email notifications
-              </p>
-            </div>
-
-            <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-              <div className="text-3xl mb-2">📊</div>
-              <h3 className="font-semibold mb-2">Market Overview</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Indices, top movers, market breadth indicators
-              </p>
-            </div>
-
-            <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-              <div className="text-3xl mb-2">🎯</div>
-              <h3 className="font-semibold mb-2">Stock Screener</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Advanced filtering, custom watchlists, export results
-              </p>
-            </div>
-
-            <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
-              <div className="text-3xl mb-2">📉</div>
-              <h3 className="font-semibold mb-2">Historical Data</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                2 years of OHLCV data, multiple timeframes
-              </p>
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          <p>
-            Data Source: NSE Official APIs (15-minute delayed) • Educational purposes only • Not financial advice
-          </p>
+        {/* Buy Signals */}
+        <div className="bg-white dark:bg-slate-900 overflow-hidden shadow-lg rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="p-5">
+            <div className="flex items-center">
+              <div className="flex-shrink-0">
+                <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+                  <TrendingUp className="h-6 w-6 text-green-600 dark:text-green-400" />
+                </div>
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-slate-500 dark:text-slate-400 truncate">
+                    Buy Signals
+                  </dt>
+                  <dd className="flex items-baseline">
+                    <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+                      -
+                    </div>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Sell Signals */}
+        <div className="bg-white dark:bg-slate-900 overflow-hidden shadow-lg rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="p-5">
+            <div className="flex items-center">
+              <div className="flex-shrink-0">
+                <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center">
+                  <TrendingDown className="h-6 w-6 text-red-600 dark:text-red-400" />
+                </div>
+              </div>
+              <div className="ml-5 w-0 flex-1">
+                <dl>
+                  <dt className="text-sm font-medium text-slate-500 dark:text-slate-400 truncate">
+                    Sell Signals
+                  </dt>
+                  <dd className="flex items-baseline">
+                    <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+                      -
+                    </div>
+                  </dd>
+                </dl>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Quick Actions */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+            Quick Actions
+          </h2>
+          <div className="grid grid-cols-2 gap-4">
+            <Link
+              href="/scanner"
+              className="flex flex-col items-center justify-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-lg hover:shadow-md transition-all group"
+            >
+              <TrendingUp className="h-8 w-8 text-blue-600 dark:text-blue-400 mb-2 group-hover:scale-110 transition-transform" />
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Scanner</span>
+            </Link>
+
+            <Link
+              href="/screener"
+              className="flex flex-col items-center justify-center p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 rounded-lg hover:shadow-md transition-all group"
+            >
+              <Activity className="h-8 w-8 text-purple-600 dark:text-purple-400 mb-2 group-hover:scale-110 transition-transform" />
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Screener</span>
+            </Link>
+
+            <Link
+              href="/signals"
+              className="flex flex-col items-center justify-center p-4 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 rounded-lg hover:shadow-md transition-all group"
+            >
+              <ArrowUpRight className="h-8 w-8 text-green-600 dark:text-green-400 mb-2 group-hover:scale-110 transition-transform" />
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Signals</span>
+            </Link>
+
+            <Link
+              href="/watchlist"
+              className="flex flex-col items-center justify-center p-4 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 rounded-lg hover:shadow-md transition-all group"
+            >
+              <BarChart3 className="h-8 w-8 text-orange-600 dark:text-orange-400 mb-2 group-hover:scale-110 transition-transform" />
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Watchlist</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Status */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+            System Status
+          </h2>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+              <span className="text-sm text-slate-600 dark:text-slate-400">Database</span>
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                <span className="text-sm font-medium text-slate-900 dark:text-white">Connected</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+              <span className="text-sm text-slate-600 dark:text-slate-400">Data Status</span>
+              <div className="flex items-center space-x-2">
+                <div className={`w-2 h-2 rounded-full ${stats?.hasPriceData ? 'bg-green-500' : 'bg-yellow-500'}`}></div>
+                <span className="text-sm font-medium text-slate-900 dark:text-white">
+                  {loading ? 'Checking...' : stats?.hasPriceData ? 'Available' : 'Limited'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+              <span className="text-sm text-slate-600 dark:text-slate-400">Market</span>
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium text-slate-900 dark:text-white">Live</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Getting Started */}
+      {!stats?.hasPriceData && !loading && (
+        <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl border border-blue-200 dark:border-blue-800 p-6">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
+            📊 Getting Started
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+            It looks like historical price data is not available yet. The scanner and signals features require price data to work properly.
+          </p>
+          <div className="flex items-center space-x-4">
+            <button
+              onClick={fetchStats}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+            >
+              Refresh Status
+            </button>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Data initialization may take some time
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
