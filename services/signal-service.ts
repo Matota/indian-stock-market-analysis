@@ -16,7 +16,7 @@ export interface TradingSignal {
     strength: SignalStrength;
     confidence: number; // 0-100
     reasons: string[];
-    indicators: {
+    technicalIndicators: {
         rsi?: number;
         macd?: number;
         macdSignal?: number;
@@ -53,7 +53,7 @@ export class SignalService {
                         orderBy: { timestamp: 'desc' },
                         take: 1,
                     },
-                    indicators: {
+                    technicalIndicators: {
                         where: { timeframe: '1day' },
                         orderBy: { timestamp: 'desc' },
                         take: 1,
@@ -61,12 +61,12 @@ export class SignalService {
                 },
             });
 
-            if (!stock || stock.priceData.length === 0 || stock.indicators.length === 0) {
+            if (!stock || stock.priceData.length === 0 || stock.technicalIndicators.length === 0) {
                 return null;
             }
 
             const price = stock.priceData[0];
-            const indicator = stock.indicators[0];
+            const indicator = stock.technicalIndicators[0];
 
             const reasons: string[] = [];
             let buyScore = 0;
@@ -205,7 +205,7 @@ export class SignalService {
                 strength,
                 confidence: Math.round(confidence),
                 reasons,
-                indicators: {
+                technicalIndicators: {
                     rsi: indicator.rsi || undefined,
                     macd: indicator.macd || undefined,
                     macdSignal: indicator.macdSignal || undefined,

@@ -131,7 +131,7 @@ export class ScreenerService {
                         orderBy: { timestamp: 'desc' },
                         take: 1,
                     },
-                    indicators: {
+                    technicalIndicators: {
                         where: { timeframe: '1day' },
                         orderBy: { timestamp: 'desc' },
                         take: 1,
@@ -150,7 +150,7 @@ export class ScreenerService {
 
                 const price = stock.priceData[0];
                 const fundamental = stock.fundamentalData[0];
-                const indicator = stock.indicators.length > 0 ? stock.indicators[0] : null;
+                const indicator = stock.technicalIndicators.length > 0 ? stock.technicalIndicators[0] : null;
 
                 // Apply price filters
                 if (criteria.minPrice && price.close < criteria.minPrice) continue;

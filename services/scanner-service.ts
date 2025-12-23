@@ -47,7 +47,7 @@ export interface ScannerResult {
     priceChange: number;
     priceChangePercent: number;
     volume: number;
-    indicators: {
+    technicalIndicators: {
         rsi?: number;
         macd?: number;
         sma20?: number;
@@ -93,7 +93,7 @@ export class ScannerService {
                         orderBy: { timestamp: 'desc' },
                         take: 2, // Current and previous for change calculation
                     },
-                    indicators: {
+                    technicalIndicators: {
                         where: { timeframe: '1day' },
                         orderBy: { timestamp: 'desc' },
                         take: 1,
@@ -105,13 +105,13 @@ export class ScannerService {
             const results: ScannerResult[] = [];
 
             for (const stock of stocks) {
-                if (stock.priceData.length === 0 || stock.indicators.length === 0) {
+                if (stock.priceData.length === 0 || stock.technicalIndicators.length === 0) {
                     continue;
                 }
 
                 const latestPrice = stock.priceData[0];
                 const prevPrice = stock.priceData[1];
-                const indicator = stock.indicators[0];
+                const indicator = stock.technicalIndicators[0];
 
                 // Calculate price change
                 const priceChange = prevPrice
@@ -255,7 +255,7 @@ export class ScannerService {
                         priceChange,
                         priceChangePercent,
                         volume: Number(latestPrice.volume),
-                        indicators: {
+                        technicalIndicators: {
                             rsi: indicator.rsi || undefined,
                             macd: indicator.macd || undefined,
                             sma20: indicator.sma20 || undefined,
