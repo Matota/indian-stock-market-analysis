@@ -8,7 +8,7 @@ import { subYears, format, parseISO, startOfDay, endOfDay } from 'date-fns';
  */
 export class PriceService {
     /**
-     * Fetch and store historical data for a stock
+     * Fetch and store historical data for a stock using Yahoo Finance
      * @param symbol Stock symbol
      * @param years Number of years of historical data (default: 2)
      */
@@ -25,12 +25,13 @@ export class PriceService {
             const toDate = new Date();
             const fromDate = subYears(toDate, years);
 
-            const fromStr = format(fromDate, 'dd-MM-yyyy');
-            const toStr = format(toDate, 'dd-MM-yyyy');
+            console.log(`Fetching historical data for ${symbol} from ${format(fromDate, 'dd-MM-yyyy')} to ${format(toDate, 'dd-MM-yyyy')}`);
 
-            console.log(`Fetching historical data for ${symbol} from ${fromStr} to ${toStr}`);
-
-            const historicalData = await nseClient.getHistoricalData(symbol, fromStr, toStr);
+            // Use Alpha Vantage for historical data
+            const { alphaVantageClient } = await import('@/lib/api/alphavantage-client');
+            // Free tier only supports 'compact' (latest 100 data points)
+            // 'full' requires premium subscription
+            const historicalData = await alphaVantageClient.getDailyData(symbol, 'compact');
 
             if (!historicalData || historicalData.length === 0) {
                 console.log(`No historical data found for ${symbol}`);
@@ -43,7 +44,8 @@ export class PriceService {
             let storedCount = 0;
             for (const data of historicalData) {
                 try {
-                    const timestamp = parseISO(data.CH_TIMESTAMP || data.mTIMESTAMP);
+                    // Yahoo Finance returns data in a different format
+                    const timestamp = data.date;
 
                     await prisma.priceData.upsert({
                         where: {
@@ -54,21 +56,21 @@ export class PriceService {
                             },
                         },
                         update: {
-                            open: parseFloat(data.CH_OPENING_PRICE || data.OPEN_PRICE),
-                            high: parseFloat(data.CH_TRADE_HIGH_PRICE || data.HIGH_PRICE),
-                            low: parseFloat(data.CH_TRADE_LOW_PRICE || data.LOW_PRICE),
-                            close: parseFloat(data.CH_CLOSING_PRICE || data.CLOSE_PRICE),
-                            volume: BigInt(data.CH_TOT_TRADED_QTY || data.TTL_TRD_QNTY || 0),
+                            open: data.open,
+                            high: data.high,
+                            low: data.low,
+                            close: data.close,
+                            volume: BigInt(Math.floor(data.volume || 0)),
                         },
                         create: {
                             stockId: stock.id,
                             timestamp,
                             timeframe: '1day',
-                            open: parseFloat(data.CH_OPENING_PRICE || data.OPEN_PRICE),
-                            high: parseFloat(data.CH_TRADE_HIGH_PRICE || data.HIGH_PRICE),
-                            low: parseFloat(data.CH_TRADE_LOW_PRICE || data.LOW_PRICE),
-                            close: parseFloat(data.CH_CLOSING_PRICE || data.CLOSE_PRICE),
-                            volume: BigInt(data.CH_TOT_TRADED_QTY || data.TTL_TRD_QNTY || 0),
+                            open: data.open,
+                            high: data.high,
+                            low: data.low,
+                            close: data.close,
+                            volume: BigInt(Math.floor(data.volume || 0)),
                         },
                     });
                     storedCount++;

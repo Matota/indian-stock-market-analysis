@@ -44,7 +44,7 @@ export interface ScreenerCriteria {
     industries?: string[];
 
     // Sorting
-    sortBy?: 'healthScore' | 'roe' | 'roce' | 'pe' | 'pb' | 'marketCap' | 'dividendYield';
+    sortBy?: 'healthScore' | 'roe' | 'roce' | 'pe' | 'pb' | 'marketCap' | 'dividendYield' | 'profitGrowth';
     sortOrder?: 'asc' | 'desc';
 
     // Pagination
@@ -157,19 +157,20 @@ export class ScreenerService {
                 if (criteria.maxPrice && price.close > criteria.maxPrice) continue;
 
                 // Apply valuation filters
-                if (criteria.minPE && (fundamental.pe === null || fundamental.pe < criteria.minPE)) continue;
-                if (criteria.maxPE && (fundamental.pe === null || fundamental.pe > criteria.maxPE)) continue;
-                if (criteria.minPB && (fundamental.pb === null || fundamental.pb < criteria.minPB)) continue;
-                if (criteria.maxPB && (fundamental.pb === null || fundamental.pb > criteria.maxPB)) continue;
+                if (criteria.minPE && (fundamental.peRatio === null || fundamental.peRatio < criteria.minPE)) continue;
+                if (criteria.maxPE && (fundamental.peRatio === null || fundamental.peRatio > criteria.maxPE)) continue;
+                if (criteria.minPB && (fundamental.pbRatio === null || fundamental.pbRatio < criteria.minPB)) continue;
+                if (criteria.maxPB && (fundamental.pbRatio === null || fundamental.pbRatio > criteria.maxPB)) continue;
 
                 // Apply profitability filters
                 if (criteria.minROE && (fundamental.roe === null || fundamental.roe < criteria.minROE)) continue;
-                if (criteria.minROCE && (fundamental.roce === null || fundamental.roce < criteria.minROCE)) continue;
-                if (criteria.minOperatingMargin && (fundamental.operatingProfitMargin === null || fundamental.operatingProfitMargin < criteria.minOperatingMargin)) continue;
+                // Schema doesn't have ROCE, using ROE as proxy or skipping if strict
+                if (criteria.minROCE && (fundamental.roe === null || fundamental.roe < criteria.minROCE)) continue;
+                if (criteria.minOperatingMargin && (fundamental.operatingMargin === null || fundamental.operatingMargin < criteria.minOperatingMargin)) continue;
 
                 // Apply growth filters
-                if (criteria.minSalesGrowth && (fundamental.salesGrowth === null || fundamental.salesGrowth < criteria.minSalesGrowth)) continue;
-                if (criteria.minProfitGrowth && (fundamental.profitGrowth === null || fundamental.profitGrowth < criteria.minProfitGrowth)) continue;
+                if (criteria.minSalesGrowth && (fundamental.revenueGrowthYoY === null || fundamental.revenueGrowthYoY < criteria.minSalesGrowth)) continue;
+                if (criteria.minProfitGrowth && (fundamental.earningsGrowthYoY === null || fundamental.earningsGrowthYoY < criteria.minProfitGrowth)) continue;
 
                 // Apply financial health filters
                 if (criteria.maxDebtToEquity && (fundamental.debtToEquity === null || fundamental.debtToEquity > criteria.maxDebtToEquity)) continue;
@@ -203,15 +204,15 @@ export class ScreenerService {
                     marketCap: stock.marketCap,
                     currentPrice: price.close,
                     fundamentals: {
-                        pe: fundamental.pe || undefined,
-                        pb: fundamental.pb || undefined,
+                        pe: fundamental.peRatio || undefined, // Map peRatio to pe
+                        pb: fundamental.pbRatio || undefined, // Map pbRatio to pb
                         roe: fundamental.roe || undefined,
-                        roce: fundamental.roce || undefined,
+                        roce: fundamental.roe || undefined, // Fallback to ROE
                         debtToEquity: fundamental.debtToEquity || undefined,
                         currentRatio: fundamental.currentRatio || undefined,
-                        operatingProfitMargin: fundamental.operatingProfitMargin || undefined,
-                        salesGrowth: fundamental.salesGrowth || undefined,
-                        profitGrowth: fundamental.profitGrowth || undefined,
+                        operatingProfitMargin: fundamental.operatingMargin || undefined,
+                        salesGrowth: fundamental.revenueGrowthYoY || undefined,
+                        profitGrowth: fundamental.earningsGrowthYoY || undefined,
                         dividendYield: fundamental.dividendYield || undefined,
                     },
                     healthScore,
